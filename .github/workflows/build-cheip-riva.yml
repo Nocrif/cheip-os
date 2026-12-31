@@ -182,6 +182,17 @@ jobs:
           done
           # a mirror that fails once is tried again
           pmbootstrap build --arch "$ARCH" cheip-shell postmarketos-ui-cheip $EXTRA || { sleep 60; pmbootstrap build --arch "$ARCH" cheip-shell postmarketos-ui-cheip $EXTRA; } || { tail -n 120 "$WORK/log.txt"; exit 1; }
+      - name: Perbaiki bug soc-qcom-modem-openrc
+        run: |
+          # Nura edge: its post-install enables two services that are not
+          # installed yet and exits 1. Build a local copy that exits 0.
+          f=$(find "$APORTS" -name soc-qcom-modem-openrc.post-install | head -n1)
+          if [ -z "$f" ]; then echo "::error::soc-qcom-modem-openrc.post-install tidak ketemu"; exit 1; fi
+          d=$(dirname "$(readlink -f "$f")")
+          sed -i "1a trap 'exit 0' EXIT" "$f"
+          rel=$(sed -n 's/^pkgrel=\([0-9]*\).*/\1/p' "$d/APKBUILD")
+          sed -i "s/^pkgrel=.*/pkgrel=$((rel + 1))/" "$d/APKBUILD"
+          pmbootstrap build --force --arch "$ARCH" "$(basename "$d")" || { tail -n 80 "$WORK/log.txt"; exit 1; }
       - name: Device kernel and image
         run: |
           set -x
