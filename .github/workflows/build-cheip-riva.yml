@@ -207,13 +207,20 @@ jobs:
               fi
               ADD=""
               [ -n "$EXTRA" ] && ADD="--add $EXTRA"
-              pmbootstrap -y install --zap --password "$PMOS_PASSWORD" $ADD || { tail -n 150 "$WORK/log.txt"; exit 1; }
+              pmbootstrap -y install --zap --password "$PMOS_PASSWORD" $ADD || { echo "===== BARIS ERROR ====="; grep -n -B8 -A3 -E 'ERROR:|script exited|trying to overwrite|unable to select' "$WORK/log.txt" | head -n 120; echo "===== AKHIR ERROR ====="; cp "$WORK/log.txt" "$GITHUB_WORKSPACE/pmbootstrap-log.txt"; exit 1; }
               EXP=$(mktemp -d)
               pmbootstrap export "$EXP"
               cp -L "$EXP/$PMDEV.img" "out/$DEV.img"
               ;;
           esac
           ls -la out
+      - name: Log lengkap kalau gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-error
+          path: pmbootstrap-log.txt
+          if-no-files-found: ignore
       - name: Pack
         run: |
           cd out
