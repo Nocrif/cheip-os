@@ -1,0 +1,60 @@
+name: lk2nd for Redmi 5A (riva)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # msm8916-mainline/lk2nd as of 2026-12-18; cheip-sd.patch applies to it
+      LK2ND_COMMIT: de1b35f4bf19b2ea47339fa30e2fd54ca4d0cfca
+    steps:
+      - name: Get your fork (for lk/cheip-sd.patch)
+        uses: actions/checkout@v4
+
+      - name: Build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+
+      - name: ARM compiler
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: '15.3.Rel1'
+
+      - name: Get lk2nd and apply the Cheip patch
+        run: |
+          git clone https://github.com/msm8916-mainline/lk2nd lk2nd-src
+          cd lk2nd-src
+          git checkout "$LK2ND_COMMIT"
+          git apply ../lk/cheip-sd.patch
+
+      - name: Build
+        working-directory: lk2nd-src
+        run: |
+          make -j"$(nproc)" TOOLCHAIN_PREFIX=arm-none-eabi- \
+            LK2ND_DTB_HINT="msm8917-xiaomi-riva" lk2nd-msm8952
+
+      - name: Check the result
+        working-directory: lk2nd-src
+        run: |
+          img=build-lk2nd-msm8952/lk2nd.img
+          test -s "$img"
+          # the Redmi 5A device tree must be in the build
+          find build-lk2nd-msm8952 -name 'msm8917-xiaomi-riva.dtb' | grep .
+          # lk2nd must fit before the 512 KiB offset used for the Linux image
+          test "$(stat -c%s "$img")" -le $((512 * 1024))
+          mkdir ../out
+          cp "$img" ../out/lk2nd-riva.img
+          cd ../out && sha256sum lk2nd-riva.img > lk2nd-riva.img.sha256
+
+      - name: Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: lk2nd-riva
+          path: out/
