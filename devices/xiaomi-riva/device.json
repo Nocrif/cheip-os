@@ -1,0 +1,14 @@
+{
+  "name": "Xiaomi Redmi 5A",
+  "soc": "Snapdragon 425 (MSM8917)",
+  "ram": "2 GB / 3 GB",
+  "codename": "xiaomi-riva",
+  "arch": "aarch64",
+  "pmos_device": "qcom-msm89x7",
+  "status": "port",
+  "maintainer": "",
+  "works": [],
+  "missing": [],
+  "install": "fastboot",
+  "notes": "Untested draft, based on the xiaomi-rolex port. lk2nd on boot, Cheip OS on userdata."
+}
